@@ -1,0 +1,996 @@
+# FaithDive iOS - AI Assistant Context
+
+This document provides comprehensive context for AI assistants working on the FaithDive iOS project.
+
+## Project Overview
+
+**FaithDive iOS** is a native iOS application for personal Bible study and journaling. It's the mobile companion to the FaithDive web app, providing an optimized native experience on iPhone and iPad.
+
+### Core Features
+
+1. **Bible Search**
+   - Reference-based search (e.g., "John 3:16")
+   - Keyword search across verses
+   - Multiple Bible translations via API.Bible
+   - Native iOS search experience
+
+2. **Journaling System**
+   - Create, read, update, delete (CRUD) journal entries
+   - Link verses to personal reflections
+   - Chronological organization
+   - Native text editing
+
+3. **Favorites**
+   - Save favorite verses
+   - Quick access to saved content
+   - Swipe to delete
+   - Native list management
+
+4. **Settings**
+   - Dark mode toggle
+   - Font size adjustment
+   - Translation preferences
+   - Data export/import
+
+### Project Goals
+
+- **Native iOS Experience**: Leveraging SwiftUI for modern iOS design
+- **Privacy First**: All user data stored locally on device
+- **Offline Capable**: Core functionality works without internet
+- **Simple & Beautiful**: Clean UI following iOS design guidelines
+- **Performance**: Fast, responsive, 60fps animations
+
+---
+
+## Architecture Overview
+
+### System Architecture
+
+```
+┌─────────────────────────────────────────────────┐
+│                   iOS App (SwiftUI)             │
+│  ┌──────────────────────────────────────────┐  │
+│  │         App (FaithDiveApp.swift)         │  │
+│  │  - Tab Navigation (ContentView)          │  │
+│  │  - View Hierarchy                        │  │
+│  │  - State Management (@StateObject)       │  │
+│  │  - Environment Objects                   │  │
+│  └──────────────────────────────────────────┘  │
+│                                                 │
+│  ┌──────────────────────────────────────────┐  │
+│  │         Data Layer                       │  │
+│  │  - DataManager (ObservableObject)        │  │
+│  │  - UserDefaults Persistence              │  │
+│  │  - Models (Codable)                      │  │
+│  └──────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────┘
+                      ↕ HTTP/HTTPS
+┌─────────────────────────────────────────────────┐
+│                Backend API                       │
+│  - FaithDive Web Backend (Node.js/Express)      │
+│  - API.Bible Integration                        │
+│  - http://localhost:3000/api (development)      │
+└─────────────────────────────────────────────────┘
+```
+
+### Project Structure
+
+```
+iOS/
+├── Package.swift              # Swift Package Manager manifest
+├── CLAUDE.md                  # This file
+├── README.md                  # User-facing documentation
+├── .gitignore                 # Git ignore rules
+└── Sources/
+    └── FaithDive/
+        ├── FaithDiveApp.swift         # @main entry point
+        ├── ContentView.swift          # Tab bar navigation
+        │
+        ├── Views/                     # SwiftUI Views
+        │   ├── SearchView.swift       # Bible search UI
+        │   ├── JournalView.swift      # Journal list
+        │   ├── JournalDetailView.swift
+        │   ├── AddJournalEntryView.swift
+        │   ├── FavoritesView.swift
+        │   └── SettingsView.swift
+        │
+        ├── Models/
+        │   └── Models.swift           # Data models
+        │       - VerseResult
+        │       - JournalEntry (Codable)
+        │       - Favorite (Codable)
+        │
+        └── Managers/
+            └── DataManager.swift      # State & persistence
+```
+
+### Key Components
+
+**1. FaithDiveApp.swift** - Application Entry Point
+- `@main` attribute marks app entry
+- Creates `DataManager` as `@StateObject`
+- Injects into environment for all views
+
+**2. ContentView.swift** - Navigation
+- `TabView` with 4 tabs (Search, Journal, Favorites, Settings)
+- Tab icons using SF Symbols
+- State preservation
+
+**3. Views/** - UI Layer
+- SwiftUI views following declarative paradigm
+- MVVM pattern with ViewModels where needed
+- Native iOS components (List, NavigationView, Form)
+
+**4. Models/** - Data Layer
+- `Codable` structs for JSON persistence
+- `Identifiable` for SwiftUI lists
+- Value types (structs, not classes)
+
+**5. DataManager** - State Management
+- `ObservableObject` for reactive updates
+- `@Published` properties trigger UI updates
+- Handles persistence to UserDefaults
+
+---
+
+## Tech Stack
+
+### iOS Framework
+
+| Technology | Version | Purpose |
+|------------|---------|---------|
+| **Swift** | 6.2+ | Programming language |
+| **SwiftUI** | iOS 16+ | UI framework |
+| **Combine** | iOS 16+ | Reactive programming (optional) |
+| **Foundation** | iOS 16+ | Core frameworks |
+
+### Development Tools
+
+| Tool | Purpose |
+|------|---------|
+| **Xcode** | 15.0+ IDE |
+| **Swift Package Manager** | Dependency management |
+| **Instruments** | Performance profiling |
+| **SwiftLint** | Code linting (optional) |
+
+### External Services
+
+- **API.Bible** (scripture.api.bible)
+  - Same backend as web version
+  - Access via FaithDive backend API
+  - 573+ Bible translations
+
+---
+
+## Development Guidelines
+
+### Swift/SwiftUI Standards
+
+#### 1. Naming Conventions
+
+```swift
+// Types: PascalCase
+struct JournalEntry { }
+class DataManager { }
+enum SearchType { }
+
+// Variables/Functions: camelCase
+var searchText = ""
+func performSearch() { }
+
+// Constants: camelCase (not UPPER_CASE in Swift)
+let apiBaseURL = "http://localhost:3000"
+
+// SwiftUI Views: PascalCase
+struct SearchView: View { }
+
+// Private properties: prefix with underscore (optional)
+private var _cachedResults: [VerseResult] = []
+```
+
+#### 2. SwiftUI Best Practices
+
+```swift
+// ✅ Good - Extracting subviews
+struct ContentView: View {
+    var body: some View {
+        VStack {
+            HeaderView()
+            SearchBar()
+            ResultsList()
+        }
+    }
+}
+
+// ❌ Bad - Everything in one view
+struct ContentView: View {
+    var body: some View {
+        VStack {
+            // 200 lines of UI code...
+        }
+    }
+}
+
+// ✅ Good - Using @EnvironmentObject
+struct SearchView: View {
+    @EnvironmentObject var dataManager: DataManager
+}
+
+// ❌ Bad - Passing through every view
+struct SearchView: View {
+    let dataManager: DataManager
+}
+
+// ✅ Good - Preview providers
+#Preview {
+    SearchView()
+        .environmentObject(DataManager())
+}
+```
+
+#### 3. State Management
+
+```swift
+// ✅ Good - Proper state ownership
+struct ParentView: View {
+    @StateObject private var manager = DataManager()  // Owner
+
+    var body: some View {
+        ChildView()
+            .environmentObject(manager)
+    }
+}
+
+struct ChildView: View {
+    @EnvironmentObject var manager: DataManager  // Consumer
+}
+
+// ❌ Bad - Creating @StateObject in child
+struct ChildView: View {
+    @StateObject var manager = DataManager()  // Creates new instance!
+}
+
+// State types:
+// @State - Local to view, value types
+// @StateObject - Local to view, reference types (owner)
+// @ObservedObject - Passed from parent (not owner)
+// @EnvironmentObject - Dependency injection
+// @Binding - Two-way connection to parent
+```
+
+#### 4. Error Handling
+
+```swift
+// ✅ Good - Swift error handling
+func fetchVerse(_ reference: String) async throws -> VerseResult {
+    guard let url = URL(string: apiURL) else {
+        throw APIError.invalidURL
+    }
+
+    let (data, response) = try await URLSession.shared.data(from: url)
+
+    guard let httpResponse = response as? HTTPURLResponse,
+          httpResponse.statusCode == 200 else {
+        throw APIError.serverError
+    }
+
+    return try JSONDecoder().decode(VerseResult.self, from: data)
+}
+
+// Usage with proper error handling
+Task {
+    do {
+        let verse = try await fetchVerse("John 3:16")
+        // Update UI
+    } catch {
+        // Show user-friendly error
+        errorMessage = error.localizedDescription
+    }
+}
+```
+
+#### 5. Async/Await
+
+```swift
+// ✅ Good - Modern async/await
+func searchVerses(_ query: String) async throws -> [VerseResult] {
+    let url = URL(string: "\(apiBaseURL)/search?q=\(query)")!
+    let (data, _) = try await URLSession.shared.data(from: url)
+    return try JSONDecoder().decode([VerseResult].self, from: data)
+}
+
+// ❌ Bad - Old completion handlers (avoid in new code)
+func searchVerses(_ query: String, completion: @escaping ([VerseResult]?) -> Void) {
+    URLSession.shared.dataTask(with: url) { data, _, _ in
+        // ...
+    }.resume()
+}
+```
+
+### Code Organization
+
+#### File Structure
+
+```swift
+// One type per file (generally)
+// File: JournalEntry.swift
+struct JournalEntry: Identifiable, Codable {
+    // Implementation
+}
+
+// Related types can share a file
+// File: Models.swift
+struct JournalEntry: Identifiable, Codable { }
+struct Favorite: Identifiable, Codable { }
+struct VerseResult: Identifiable { }
+```
+
+#### View Decomposition
+
+```swift
+// Break large views into smaller, reusable components
+struct JournalView: View {
+    var body: some View {
+        List {
+            ForEach(entries) { entry in
+                JournalEntryRow(entry: entry)  // ✅ Extracted
+            }
+        }
+    }
+}
+
+struct JournalEntryRow: View {  // Separate, reusable component
+    let entry: JournalEntry
+
+    var body: some View {
+        // Row implementation
+    }
+}
+```
+
+### SwiftUI Patterns
+
+#### 1. MVVM (Model-View-ViewModel)
+
+```swift
+// Model
+struct JournalEntry: Identifiable, Codable {
+    let id: UUID
+    let reference: String
+    let notes: String
+}
+
+// ViewModel
+class JournalViewModel: ObservableObject {
+    @Published var entries: [JournalEntry] = []
+
+    func addEntry(_ entry: JournalEntry) {
+        entries.append(entry)
+        save()
+    }
+
+    private func save() {
+        // Persistence logic
+    }
+}
+
+// View
+struct JournalView: View {
+    @StateObject private var viewModel = JournalViewModel()
+
+    var body: some View {
+        List(viewModel.entries) { entry in
+            Text(entry.reference)
+        }
+    }
+}
+```
+
+#### 2. Dependency Injection
+
+```swift
+// ✅ Good - Protocol-based
+protocol DataStorage {
+    func save(_ data: Data, forKey key: String)
+    func load(forKey key: String) -> Data?
+}
+
+class DataManager: ObservableObject {
+    private let storage: DataStorage
+
+    init(storage: DataStorage = UserDefaultsStorage()) {
+        self.storage = storage
+    }
+}
+
+// Allows easy testing
+class MockStorage: DataStorage {
+    func save(_ data: Data, forKey key: String) { }
+    func load(forKey key: String) -> Data? { nil }
+}
+```
+
+### Testing Standards
+
+#### 1. Unit Tests
+
+```swift
+import XCTest
+@testable import FaithDive
+
+final class DataManagerTests: XCTestCase {
+    var sut: DataManager!  // System Under Test
+    var mockStorage: MockStorage!
+
+    override func setUp() {
+        super.setUp()
+        mockStorage = MockStorage()
+        sut = DataManager(storage: mockStorage)
+    }
+
+    override func tearDown() {
+        sut = nil
+        mockStorage = nil
+        super.tearDown()
+    }
+
+    func testAddJournalEntry() {
+        // Given
+        let entry = JournalEntry(reference: "John 3:16", notes: "Test")
+
+        // When
+        sut.addJournalEntry(entry)
+
+        // Then
+        XCTAssertEqual(sut.journalEntries.count, 1)
+        XCTAssertEqual(sut.journalEntries.first?.reference, "John 3:16")
+    }
+}
+```
+
+#### 2. SwiftUI Preview Tests
+
+```swift
+// Use previews for visual testing
+#Preview("Light Mode") {
+    SearchView()
+        .environmentObject(DataManager())
+}
+
+#Preview("Dark Mode") {
+    SearchView()
+        .environmentObject(DataManager())
+        .preferredColorScheme(.dark)
+}
+
+#Preview("With Data") {
+    let manager = DataManager()
+    manager.journalEntries = [
+        JournalEntry(reference: "John 3:16", notes: "Test")
+    ]
+    return JournalView()
+        .environmentObject(manager)
+}
+```
+
+---
+
+## Implementation Notes
+
+### Current Status
+
+**✅ Completed**
+- Project structure and file organization
+- All SwiftUI views (Search, Journal, Favorites, Settings)
+- Data models (JournalEntry, Favorite, VerseResult)
+- DataManager with UserDefaults persistence
+- Tab-based navigation
+- Dark mode support
+- Settings UI
+
+**🚧 In Progress**
+- None (clean slate for API integration)
+
+**❌ Not Started**
+- Bible API service integration
+- Network layer with async/await
+- API error handling
+- Loading states
+- Search functionality
+- Offline caching
+- CloudKit sync (optional)
+
+### Next Implementation Priorities
+
+#### 1. API Service Layer (High Priority)
+
+Create `Services/BibleAPIService.swift`:
+
+```swift
+import Foundation
+
+actor BibleAPIService {
+    private let baseURL = "http://localhost:3000/api"
+    private let session: URLSession
+
+    init(session: URLSession = .shared) {
+        self.session = session
+    }
+
+    func searchVerse(_ reference: String, bibleId: String = "KJV") async throws -> VerseResult {
+        let url = URL(string: "\(baseURL)/bible/verse/\(reference)?bible_id=\(bibleId)")!
+        let (data, _) = try await session.data(from: url)
+
+        let response = try JSONDecoder().decode(VerseResponse.self, from: data)
+        return VerseResult(
+            reference: response.reference,
+            text: response.text,
+            translation: bibleId
+        )
+    }
+
+    func searchKeyword(_ query: String, bibleId: String = "KJV") async throws -> [VerseResult] {
+        // Implementation
+    }
+}
+
+// Response models
+private struct VerseResponse: Decodable {
+    let reference: String
+    let text: String
+    let bibleId: String
+}
+```
+
+#### 2. Integrate API into SearchView
+
+Update `SearchView.swift`:
+
+```swift
+struct SearchView: View {
+    @State private var searchText = ""
+    @State private var results: [VerseResult] = []
+    @State private var isLoading = false
+    @State private var errorMessage: String?
+
+    private let apiService = BibleAPIService()
+
+    var body: some View {
+        // ... UI code
+    }
+
+    private func performSearch() async {
+        isLoading = true
+        errorMessage = nil
+
+        do {
+            if searchType == .reference {
+                let result = try await apiService.searchVerse(searchText)
+                results = [result]
+            } else {
+                results = try await apiService.searchKeyword(searchText)
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+
+        isLoading = false
+    }
+}
+```
+
+#### 3. Add Loading & Error States
+
+```swift
+// In SearchView
+if isLoading {
+    ProgressView("Searching...")
+} else if let error = errorMessage {
+    ErrorView(message: error) {
+        Task { await performSearch() }
+    }
+} else if results.isEmpty {
+    EmptySearchView()
+} else {
+    List(results) { result in
+        VerseResultRow(verse: result)
+    }
+}
+```
+
+### Key Design Decisions
+
+#### 1. Why SwiftUI?
+
+- Modern, declarative UI framework
+- Better performance than UIKit for new apps
+- Automatic dark mode support
+- Preview canvas for rapid development
+- Future-proof (Apple's recommended approach)
+
+#### 2. Why UserDefaults?
+
+- Simple key-value storage
+- Perfect for small amounts of data
+- Built-in iOS framework
+- Easy JSON serialization with Codable
+- No external dependencies
+
+**When to switch to Core Data/SwiftData:**
+- More than 1000 journal entries
+- Complex relationships between data
+- Need for advanced queries
+- Performance issues with UserDefaults
+
+#### 3. Why Swift Package Manager?
+
+- Native to Swift/Xcode
+- No third-party tools needed
+- Simple manifest (Package.swift)
+- Easy dependency management
+- Works with Xcode out of the box
+
+#### 4. Why Not Use Web Backend's Database?
+
+- **Privacy**: User data stays on device
+- **Offline**: Works without internet
+- **Speed**: No network latency
+- **Simplicity**: No authentication needed
+
+For future multi-device sync, consider:
+- CloudKit (Apple's solution)
+- Firebase
+- Custom backend with authentication
+
+---
+
+## Common Tasks
+
+### Adding a New View
+
+1. Create new Swift file: `File → New → File → Swift File`
+2. Import SwiftUI and define view:
+   ```swift
+   import SwiftUI
+
+   struct MyNewView: View {
+       var body: some View {
+           Text("Hello")
+       }
+   }
+
+   #Preview {
+       MyNewView()
+   }
+   ```
+3. Add navigation from parent view
+
+### Adding a New Model
+
+1. Open `Models/Models.swift`
+2. Add struct conforming to protocols:
+   ```swift
+   struct MyModel: Identifiable, Codable {
+       let id: UUID
+       let name: String
+   }
+   ```
+3. Update DataManager if persistence needed
+
+### Adding a New Dependency
+
+Currently no external dependencies. To add one:
+
+1. Open `Package.swift`
+2. Add to `dependencies` array:
+   ```swift
+   dependencies: [
+       .package(url: "https://github.com/...", from: "1.0.0")
+   ],
+   ```
+3. Add to target dependencies:
+   ```swift
+   .executableTarget(
+       name: "FaithDive",
+       dependencies: ["PackageName"]
+   )
+   ```
+
+### Debugging Tips
+
+1. **Print Debugging**
+   ```swift
+   print("Debug: \(variable)")
+   ```
+
+2. **Breakpoints**
+   - Click line number gutter in Xcode
+   - Cmd+\ to toggle
+
+3. **Preview Not Working**
+   - Cmd+Opt+P to refresh
+   - Clean build folder: Cmd+Shift+K
+
+4. **Memory Leaks**
+   - Use `[weak self]` in closures
+   - Use `Instruments → Leaks`
+
+---
+
+## Integration with Web Version
+
+### Shared Backend
+
+Both iOS and web apps use the same backend:
+- **Base URL**: `http://localhost:3000/api` (development)
+- **Production**: TBD
+- **Endpoints**: Same API contract
+
+### API Compatibility
+
+```
+Web:      fetch('/api/bible/verse/John 3:16?bible_id=KJV')
+iOS:      await apiService.searchVerse("John 3:16", bibleId: "KJV")
+
+Both receive: { "reference": "John 3:16", "text": "...", "bibleId": "KJV" }
+```
+
+### Feature Parity
+
+| Feature | Web | iOS | Notes |
+|---------|-----|-----|-------|
+| Bible Search | ✅ | 🚧 | iOS needs API integration |
+| Journal | ✅ | ✅ | UI complete, needs testing |
+| Favorites | ✅ | ✅ | UI complete, needs testing |
+| Dark Mode | ✅ | ✅ | Native on iOS |
+| Export/Import | ✅ | ✅ | Same JSON format |
+| Offline | Partial | ✅ | iOS better offline support |
+
+### Data Format Compatibility
+
+Export from web, import to iOS (and vice versa):
+
+```json
+{
+  "journalEntries": [
+    {
+      "id": "uuid",
+      "reference": "John 3:16",
+      "verseText": "For God so loved...",
+      "notes": "Reflection...",
+      "date": "2025-12-22T12:00:00Z"
+    }
+  ],
+  "favorites": [
+    {
+      "id": "uuid",
+      "reference": "Psalm 23:1",
+      "text": "The Lord is my shepherd...",
+      "translation": "KJV",
+      "dateAdded": "2025-12-22T12:00:00Z"
+    }
+  ]
+}
+```
+
+---
+
+## Performance Guidelines
+
+### SwiftUI Performance
+
+1. **Avoid Expensive Computations in Body**
+   ```swift
+   // ❌ Bad - Runs every render
+   var body: some View {
+       let processedData = heavyComputation()
+       List(processedData) { ... }
+   }
+
+   // ✅ Good - Cached
+   @State private var processedData: [Item] = []
+
+   var body: some View {
+       List(processedData) { ... }
+           .onAppear { processedData = heavyComputation() }
+   }
+   ```
+
+2. **Use LazyVStack for Long Lists**
+   ```swift
+   // ❌ Bad - Renders all items
+   ScrollView {
+       VStack {
+           ForEach(1000s of items) { ... }
+       }
+   }
+
+   // ✅ Good - Lazy rendering
+   ScrollView {
+       LazyVStack {
+           ForEach(1000s of items) { ... }
+       }
+   }
+   ```
+
+3. **Equatable for Complex Views**
+   ```swift
+   struct ExpensiveRow: View, Equatable {
+       let item: Item
+
+       static func == (lhs: Self, rhs: Self) -> Bool {
+           lhs.item.id == rhs.item.id
+       }
+
+       var body: some View {
+           // Complex UI
+       }
+   }
+   ```
+
+### Network Performance
+
+1. **Cache API Responses**
+   ```swift
+   actor APICache {
+       private var cache: [String: CachedResponse] = [:]
+
+       func get(_ key: String) -> Data? {
+           cache[key]?.data
+       }
+
+       func set(_ key: String, data: Data) {
+           cache[key] = CachedResponse(data: data, timestamp: Date())
+       }
+   }
+   ```
+
+2. **Debounce Search Input**
+   ```swift
+   @State private var searchText = ""
+
+   var body: some View {
+       TextField("Search", text: $searchText)
+           .onChange(of: searchText) { oldValue, newValue in
+               searchDebouncer.schedule {
+                   await performSearch()
+               }
+           }
+   }
+   ```
+
+---
+
+## Working with AI Assistants
+
+### Context to Provide
+
+When asking for help, include:
+- Which file you're working on
+- Relevant code snippets
+- Error messages (full text)
+- What you've already tried
+- Xcode version
+
+### Best Practices
+
+1. **Read Before Modifying**
+   - Always read existing code first
+   - Understand current patterns
+   - Match existing code style
+
+2. **Test Changes**
+   - Build after modifications (Cmd+B)
+   - Run on simulator (Cmd+R)
+   - Test on different devices/orientations
+   - Check dark mode
+
+3. **SwiftUI Previews**
+   - Update previews when changing views
+   - Test multiple states in previews
+   - Use preview variants
+
+4. **Follow iOS Guidelines**
+   - Use SF Symbols for icons
+   - Follow HIG (Human Interface Guidelines)
+   - Native iOS patterns
+   - Accessibility support
+
+### Common Requests
+
+- **Add new view**: "Create a SwiftUI view for X"
+- **API integration**: "Add API call to fetch verses"
+- **Fix layout**: "Fix this view's layout on iPad"
+- **Add feature**: "Implement verse sharing"
+
+---
+
+## Current Limitations & TODOs
+
+### High Priority
+
+1. **API Integration** (Blocking)
+   - Create BibleAPIService
+   - Connect to backend
+   - Handle errors
+   - Add loading states
+
+2. **Testing** (Important)
+   - Unit tests for DataManager
+   - Unit tests for API service
+   - UI tests for critical flows
+
+3. **iPad Support** (Nice to Have)
+   - Optimize layouts for larger screens
+   - Split view support
+   - Keyboard shortcuts
+
+### Future Enhancements
+
+- CloudKit sync across devices
+- Share extension (share verses from other apps)
+- Widgets (verse of the day)
+- Siri shortcuts
+- Apple Watch companion app
+- Audio Bible playback
+- Reading plans
+- Verse memorization mode
+
+---
+
+## Quick Reference
+
+### File Locations
+
+- **Main App**: `Sources/FaithDive/FaithDiveApp.swift`
+- **Navigation**: `Sources/FaithDive/ContentView.swift`
+- **Views**: `Sources/FaithDive/Views/*.swift`
+- **Models**: `Sources/FaithDive/Models/Models.swift`
+- **Data**: `Sources/FaithDive/Managers/DataManager.swift`
+
+### Build Commands
+
+```bash
+# Build
+swift build
+
+# Run tests
+swift test
+
+# Clean
+rm -rf .build
+
+# Open in Xcode
+open Package.swift
+```
+
+### Xcode Shortcuts
+
+- **Build**: Cmd+B
+- **Run**: Cmd+R
+- **Stop**: Cmd+.
+- **Clean**: Cmd+Shift+K
+- **Refresh Preview**: Cmd+Opt+P
+- **Show Preview**: Cmd+Opt+Return
+
+---
+
+## Resources
+
+- [Swift Language Guide](https://docs.swift.org/swift-book/)
+- [SwiftUI Documentation](https://developer.apple.com/documentation/swiftui)
+- [Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines)
+- [API.Bible Documentation](https://scripture.api.bible)
+- [Swift Evolution](https://www.swift.org/swift-evolution/)
+
+---
+
+**Last Updated**: 2025-12-22
+**Version**: 1.0.0
+**iOS Target**: 16.0+
+**Swift Version**: 6.2+
+**Status**: Initial setup complete, API integration pending
+
+---
+
+*This document is maintained alongside the main FaithDive web project CLAUDE.md*
