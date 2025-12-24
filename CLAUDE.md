@@ -348,6 +348,246 @@ struct JournalEntryRow: View {  // Separate, reusable component
 }
 ```
 
+---
+
+## Design Guidelines
+
+### SF Symbols for FaithDive
+
+**SF Symbols** are Apple's icon system providing 5,000+ pre-designed symbols that work seamlessly with SwiftUI and automatically adapt to different sizes, weights, and colors.
+
+#### Why SF Symbols?
+
+- ✅ **Native iOS Design**: Matches Apple's design language
+- ✅ **Automatic Scaling**: Adapts to Dynamic Type sizes
+- ✅ **Color Adaptive**: Works in light/dark mode automatically
+- ✅ **Weight Variations**: Ultralight to Black
+- ✅ **Multicolor Support**: Full-color variants available
+- ✅ **Free to Use**: Included with iOS SDK
+
+#### FaithDive Icon Map
+
+**Current Icons Used:**
+
+| Feature | Symbol | Symbol Name | Usage |
+|---------|--------|-------------|-------|
+| **Search Tab** | 🔍 | `magnifyingglass` | Main search tab icon |
+| **Journal Tab** | 📖 | `book` | Journal tab icon |
+| **Favorites Tab** | ⭐ | `star` | Favorites tab icon |
+| **Settings Tab** | ⚙️ | `gear` | Settings tab icon |
+| **Add Journal** | ➕ | `plus` | Add new journal entry |
+| **Add to Favorites** | ⭐ | `star` | Add verse to favorites button |
+| **Add to Journal** | 📖 | `book` | Add verse to journal button |
+| **Empty States** | 📕 | `book.closed` | Empty journal/favorites |
+| **Search Input** | 🔍 | `magnifyingglass` | Search text field |
+| **Clear Search** | ✖️ | `xmark.circle.fill` | Clear search button |
+
+#### SF Symbols Best Practices
+
+**1. Use Semantic Icons**
+```swift
+// ✅ Good - Clear meaning
+Label("Search", systemImage: "magnifyingglass")
+Label("Favorite", systemImage: "star")
+Label("Settings", systemImage: "gear")
+
+// ❌ Bad - Unclear or inconsistent
+Label("Search", systemImage: "circle.hexagongrid")
+Label("Settings", systemImage: "pencil")
+```
+
+**2. Consistent Weight**
+```swift
+// ✅ Good - Consistent weight throughout app
+Image(systemName: "magnifyingglass")
+    .font(.title2)  // Same size/weight
+
+// ❌ Bad - Mixing weights randomly
+Image(systemName: "magnifyingglass.heavy")
+Image(systemName: "star.ultralight")
+```
+
+**3. Use Fill Variants for Selection**
+```swift
+// ✅ Good - Show selected state
+.tabItem {
+    Label("Favorites", systemImage: isSelected ? "star.fill" : "star")
+}
+
+// Common fill variants:
+// star / star.fill
+// heart / heart.fill
+// bookmark / bookmark.fill
+```
+
+**4. Size with .font() Modifier**
+```swift
+// ✅ Good - Use font modifier for sizing
+Image(systemName: "magnifyingglass")
+    .font(.title)
+    .font(.largeTitle)
+    .font(.system(size: 24))
+
+// ❌ Bad - Don't use frame for SF Symbols
+Image(systemName: "star")
+    .frame(width: 24, height: 24)  // Wrong approach
+```
+
+**5. Color with .foregroundColor()**
+```swift
+// ✅ Good - Semantic colors
+Image(systemName: "star.fill")
+    .foregroundColor(.yellow)
+    .foregroundColor(.brown)  // FaithDive brand color
+
+// Use semantic colors when possible
+    .foregroundColor(.primary)
+    .foregroundColor(.secondary)
+```
+
+#### Finding SF Symbols
+
+**Method 1: SF Symbols App (Recommended)**
+1. Download **SF Symbols** app from Apple Developer
+2. Browse 5,000+ symbols
+3. Copy symbol name directly
+4. Preview in different sizes/weights
+
+**Method 2: SwiftUI Preview**
+```swift
+#Preview {
+    VStack(spacing: 20) {
+        Image(systemName: "book")
+        Image(systemName: "book.fill")
+        Image(systemName: "book.closed")
+        Image(systemName: "books.vertical")
+    }
+    .font(.largeTitle)
+}
+```
+
+#### Recommended Symbols for Future Features
+
+**Reading Plans:**
+- `calendar` - Daily reading schedule
+- `checkmark.circle` - Completed readings
+- `list.bullet` - Reading list
+
+**Verse Memorization:**
+- `brain.head.profile` - Memorization mode
+- `eye.slash` - Hide verse text
+- `repeat` - Practice again
+
+**Sharing:**
+- `square.and.arrow.up` - Share sheet
+- `doc.on.doc` - Copy to clipboard
+- `photo` - Save as image
+
+**Audio Bible:**
+- `play.circle` - Play audio
+- `pause.circle` - Pause audio
+- `speaker.wave.2` - Volume/audio
+
+**Notes & Highlighting:**
+- `highlighter` - Highlight verses
+- `note.text` - Add notes
+- `tag` - Tags/categories
+
+#### Creating Custom Tab Bar Icons
+
+```swift
+// Current tab bar implementation
+TabView(selection: $selectedTab) {
+    SearchView()
+        .tabItem {
+            Label("Search", systemImage: "magnifyinglgass")
+        }
+        .tag(0)
+
+    JournalView()
+        .tabItem {
+            Label("Journal", systemImage: "book")
+        }
+        .tag(1)
+
+    FavoritesView()
+        .tabItem {
+            Label("Favorites", systemImage: "star")
+        }
+        .tag(2)
+
+    SettingsView()
+        .tabItem {
+            Label("Settings", systemImage: "gear")
+        }
+        .tag(3)
+}
+.accentColor(.brown)  // FaithDive brand color
+```
+
+#### SF Symbols Accessibility
+
+**Always include labels:**
+```swift
+// ✅ Good - VoiceOver accessible
+Button(action: addToFavorites) {
+    Label("Add to Favorites", systemImage: "star")
+}
+
+// Or hide label but keep accessible
+Button(action: addToFavorites) {
+    Image(systemName: "star")
+}
+.accessibilityLabel("Add to Favorites")
+
+// ❌ Bad - Not accessible
+Button(action: addToFavorites) {
+    Image(systemName: "star")
+}
+```
+
+#### Symbol Variants (iOS 15+)
+
+```swift
+// Automatic rendering variants
+Image(systemName: "star")
+    .symbolRenderingMode(.monochrome)  // Single color
+    .symbolRenderingMode(.multicolor)  // Full color
+    .symbolRenderingMode(.hierarchical) // Tinted levels
+    .symbolRenderingMode(.palette)     // Custom colors
+```
+
+#### Animation with SF Symbols
+
+```swift
+// Animate symbol changes
+Image(systemName: isFavorite ? "star.fill" : "star")
+    .foregroundColor(isFavorite ? .yellow : .gray)
+    .animation(.easeInOut, value: isFavorite)
+
+// Symbol effects (iOS 17+)
+Image(systemName: "star.fill")
+    .symbolEffect(.bounce, value: justFavorited)
+    .symbolEffect(.pulse, value: isLoading)
+```
+
+#### FaithDive Brand Colors
+
+When using colored symbols, use FaithDive's brand palette:
+
+```swift
+// Primary: Brown (traditional, warm)
+.foregroundColor(.brown)
+.accentColor(.brown)
+
+// Secondary: Gold (for highlights)
+Color(red: 0.83, green: 0.69, blue: 0.22)  // Gold #D4AF37
+
+// Neutral: Use semantic colors
+.foregroundColor(.primary)    // Adapts to light/dark
+.foregroundColor(.secondary)  // Muted text
+```
+
 ### SwiftUI Patterns
 
 #### 1. MVVM (Model-View-ViewModel)
